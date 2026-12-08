@@ -1,0 +1,108 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+
+    <ion-title>list</ion-title>
+  </ion-toolbar>
+  <ion-list lines="full">
+    <ion-item>
+      <ion-input labelPlacement="floating" label="Masukkan kode : " [(ngModel)]="couponCode"
+        (keyup)="checkValid()"></ion-input>
+    </ion-item>
+    <ion-item>
+      <ion-text [ngStyle]="{ 'color': textColor }">Coupon code {{couponCode}} is {{strValid}} you get {{discount}}%
+        discount</ion-text>
+    </ion-item>
+    <ion-item>
+      <ion-img *ngIf="strValid=='valid'"
+        src="https://www.animatedimages.org/data/media/1103/animated-congratulation-image-0092.gif"></ion-img>
+    </ion-item>
+
+    <ion-item>
+      <div *ngIf="isVisible">Cilukba</div>
+    </ion-item>
+
+    <ion-item>
+      <ion-text>
+        Product List per {{today_ind()}}
+      </ion-text>
+      <ion-button size="small" (click)="goYesterday()" [disabled]="is5daysago">
+        <ion-icon name="chevron-back-outline"></ion-icon>
+      </ion-button>
+      <ion-button size="small" (click)="goToday()">
+        <ion-icon name="sync-outline"></ion-icon>
+      </ion-button>
+      <ion-button size="small" (click)="goTomorrow()" [disabled]="is5daysafter">
+        <ion-icon name="chevron-forward-outline"></ion-icon>
+      </ion-button>
+    </ion-item>
+
+    <ion-list *ngFor="let book of books">
+      <ion-item>
+        <ion-label>
+          <h1>{{book.title}}</h1>
+        </ion-label>
+      </ion-item>
+
+      <ion-item>
+        <ion-label>Author : {{book.author}}</ion-label>
+      </ion-item>
+
+      
+      <ion-item>
+        <ion-label>Discount : {{book.discount}}%</ion-label>
+      </ion-item>
+
+      
+      <ion-item *ngIf="book.discount > 0">
+        <ion-label><del>Price : ${{book.price}}</del></ion-label>
+      </ion-item>
+
+      <ion-item *ngIf="book.discount > 0 && strValid != 'valid'">
+        <ion-label>Price : ${{getDiscountedPrice(book) | number:'1.2-2'}}</ion-label>
+      </ion-item>
+
+      <ion-item *ngIf="book.discount > 0 && strValid == 'valid'">
+        <ion-label><del>Price : ${{getDiscountedPrice(book) | number:'1.2-2'}}</del></ion-label>
+      </ion-item>
+
+      <ion-item *ngIf="book.discount > 0 && strValid == 'valid'">
+        <ion-label>Price : ${{getFinalPrice(book) | number:'1.2-2'}}</ion-label>
+      </ion-item>
+
+      <ion-item *ngIf="book.discount == 0">
+        <ion-label>Price : ${{book.price}}</ion-label>
+      </ion-item>
+    </ion-list>
+
+    <ion-item>
+      <ion-text>
+        Quantity
+      </ion-text>
+      <ion-button size="small" (click)="kurangiQuantity()" [disabled]="isMin">
+        <ion-icon name="remove-outline"></ion-icon>
+      </ion-button>
+      <ion-text>
+        <b>{{product.quantity}}</b>
+      </ion-text>
+      <ion-button size="small" (click)="tambahQuantity()" [disabled]="isMax">
+        <ion-icon name="add-outline"></ion-icon>
+      </ion-button>
+    </ion-item>
+    <ion-item>
+      <ion-text>
+        Total Amount <b>Rp {{product.productTotalPrice}}</b>
+      </ion-text>
+    </ion-item>
+  </ion-list>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">list</ion-title>
+    </ion-toolbar>
+  </ion-header>
+</ion-content>

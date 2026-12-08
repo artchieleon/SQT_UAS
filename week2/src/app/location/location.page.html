@@ -1,0 +1,60 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Location</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment [(ngModel)]="mode">
+      <ion-segment-button value="simulasi">
+        <ion-label>Simulasi</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="teman">
+        <ion-label>Teman (Live)</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div id="map"></div>
+
+  <ion-list lines="full">
+    <ion-item *ngIf="geoStatus">
+      <ion-text color="danger">
+        <p>{{ geoStatus }}</p>
+      </ion-text>
+    </ion-item>
+    <ion-item *ngIf="mode === 'teman'">
+      <ion-input
+        label="Username Teman : "
+        labelPlacement="stacked"
+        placeholder="Masukkan username teman..."
+        [(ngModel)]="friendUsername">
+      </ion-input>
+    </ion-item>
+
+    <ion-item *ngIf="mode === 'teman' && friendInfo">
+      <ion-text color="primary">
+        <p>{{ friendInfo }}</p>
+      </ion-text>
+    </ion-item>
+
+    <ion-item>
+      <ion-label>
+        <h3>Posisi Saya</h3>
+        <p>Lat: {{ lat }}, Lon: {{ lon }}</p>
+      </ion-label>
+      <ion-button slot="end" fill="outline" (click)="centerMe()">Center Me</ion-button>
+    </ion-item>
+
+    <ion-item>
+      <ion-label>
+        <h3>Posisi Teman</h3>
+        <p>Lat: {{ lat2 }}, Lon: {{ lon2 }}</p>
+      </ion-label>
+      <ion-button slot="end" fill="outline" (click)="centerFriend()">Center Teman</ion-button>
+    </ion-item>
+  </ion-list>
+</ion-content>

@@ -1,0 +1,38 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Cart</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">Cart</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-grid>
+    <ion-row>
+      <ion-col><strong>Name</strong></ion-col>
+      <ion-col><strong>Price</strong></ion-col>
+      <ion-col><strong>Num</strong></ion-col>
+      <ion-col><strong>Total</strong></ion-col>
+    </ion-row>
+    <ion-row *ngFor="let item of items">
+      <ion-col>{{item.name}}</ion-col>
+      <ion-col>{{item.price}}</ion-col>
+      <ion-col>
+        <ion-button (click)="decreaseNum(item.id)">-</ion-button>
+        {{item.num}}
+        <ion-button (click)="increaseNum(item.id)">+</ion-button>
+      </ion-col>
+      <ion-col>{{item.price * item.num}}</ion-col>
+    </ion-row>
+    <ion-row>
+      <ion-col></ion-col>
+      <ion-col></ion-col>
+      <ion-col><strong>Grand Total</strong></ion-col>
+      <ion-col><strong>{{grandTotal}}</strong></ion-col>
+    </ion-row>
+  </ion-grid>
+</ion-content>

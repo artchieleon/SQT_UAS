@@ -1,0 +1,99 @@
+<ion-app>
+  <ion-menu *ngIf="fullname" auto-hide="true" contentId="main-content">
+    <ion-header>
+      <ion-toolbar>
+        <ion-title>Menu List</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="ion-padding">
+      <ion-list>
+        <ion-menu-toggle>
+          <ion-item routerLink="/home">
+            <ion-icon name="home" slot="start"></ion-icon>
+            <ion-label>Home</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+        <ion-menu-toggle>
+          <ion-item routerLink="/list">
+            <ion-icon name="list" slot="start"></ion-icon>
+            <ion-label>List</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+        <ion-menu-toggle>
+          <ion-item routerLink="/setting">
+            <ion-icon name="settings" slot="start"></ion-icon>
+            <ion-label>Settings</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+        <ion-menu-toggle>
+          <ion-item routerLink="/pasta">
+            <ion-icon name="restaurant" slot="start"></ion-icon>
+            <ion-label>Pasta</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+        <ion-menu-toggle>
+          <ion-item routerLink="/newpasta">
+            <ion-icon name="add" slot="start"></ion-icon>
+            <ion-label>Tambah Menu</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+        <ion-menu-toggle>
+          <ion-item routerLink="/about">
+            <ion-icon name="information-circle" slot="start"></ion-icon>
+            <ion-label>About</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+        <ion-menu-toggle>
+  <ion-item routerLink="/cart">
+    <ion-icon name="cart-outline" slot="start">
+    </ion-icon>
+    <ion-label>Cart</ion-label>
+  </ion-item>
+</ion-menu-toggle>
+        <ion-menu-toggle>
+          <ion-item routerLink="/location">
+            <ion-icon name="location" slot="start"></ion-icon>
+            <ion-label>Location</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+
+        <ion-item>
+          <ion-button (click)="logout()">Logout</ion-button>
+        </ion-item>
+        
+      </ion-list>
+    </ion-content>
+  </ion-menu>
+
+  <ion-router-outlet *ngIf="fullname" id="main-content"></ion-router-outlet>
+
+  <ion-tab-bar *ngIf="fullname" class="app-footer-tabs">
+    <ion-tab-button routerLink="/home" routerLinkActive="tab-selected">
+      <ion-icon name="home-outline"></ion-icon>
+      <ion-label>Home</ion-label>
+    </ion-tab-button>
+
+    <ion-tab-button routerLink="/list" routerLinkActive="tab-selected">
+      <ion-icon name="list-outline"></ion-icon>
+      <ion-label>List</ion-label>
+    </ion-tab-button>
+
+    <ion-tab-button routerLink="/setting" routerLinkActive="tab-selected">
+      <ion-icon name="settings-outline"></ion-icon>
+      <ion-label>Setting</ion-label>
+    </ion-tab-button>
+  </ion-tab-bar>
+
+  <ion-content *ngIf="!fullname" class="ion-padding">
+    <img src="https://ubaya.fun/hybrid/miftah/pasta.jpg" />
+    <ion-card>
+      <ion-item>
+        <ion-input [(ngModel)]="username" label="Username" labelPlacement="floating" />
+      </ion-item>
+      <ion-item>
+        <ion-input [(ngModel)]="password" type="password" label="Password" labelPlacement="floating" />
+      </ion-item>
+      <ion-button expand="block" (click)="login()">Login</ion-button>
+    </ion-card>
+  </ion-content>
+</ion-app>

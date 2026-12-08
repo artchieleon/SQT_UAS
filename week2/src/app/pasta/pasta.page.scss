@@ -1,0 +1,86 @@
+$pasta-primary: #c0392b;
+$pasta-accent: #4e8c4a;
+$pasta-bg: #fdf6ec;
+
+ion-segment {
+  --background: #{$pasta-bg};
+}
+ion-segment-button {
+  --color: #{$pasta-primary};
+  --color-checked: #ffffff;
+  --indicator-color: #{$pasta-primary};
+  --background-checked: #{$pasta-primary};
+}
+
+ion-card {
+  max-width: 500px;
+  margin: 16px auto;
+  --background: #{$pasta-bg};
+  border-left: 4px solid $pasta-accent;
+}
+
+ion-card img {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+}
+
+ion-card-title {
+  color: $pasta-primary;
+  font-weight: bold;
+}
+
+ion-card-content {
+  color: #333333;
+}
+
+ion-card ion-button {
+  --background: #{$pasta-primary};
+  --color: #ffffff;
+  --border-radius: 8px;
+  margin-top: 8px;
+}
+
+ion-accordion {
+  ion-item[slot="header"] {
+    --background: #{$pasta-bg};
+    --color: #{$pasta-primary};
+    font-weight: 500;
+  }
+
+  ion-list[slot="content"] {
+    --background: #fffdf9;
+  }
+
+  ion-label {
+    color: #333333;
+  }
+}
+
+ion-badge {
+  --background: #{$pasta-primary};
+}
+
+ion-grid {
+  ion-col {
+    ion-list {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid $pasta-accent;
+    }
+
+    ion-item {
+      --background: #{$pasta-bg};
+      --color: #333333;
+    }
+
+    ion-item[routerLink] {
+      --color: #{$pasta-primary};
+      font-weight: 600;
+    }
+  }
+}
+
+ion-label {
+  color: #333333;
+}
