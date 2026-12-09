@@ -1,53 +1,128 @@
-
-import { test, expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const username = process.env.PASTA_TEST_USERNAME ?? '';
 const password = process.env.PASTA_TEST_PASSWORD ?? '';
-
+const urlLogin = 'https://ubaya.fun/hybrid/160424107/login.php';
+const namaTidakTerdaftar = 'sqt_auth_unknown';
 const kolomUsername = 'ion-input[label="Username"] input';
 const kolomPassword = 'ion-input[label="Password"] input';
+const pesanDitolak = 'Username atau password salah';
 
-test.beforeEach(() => {
-  if (!username || !password) {
-    throw new Error('Jalankan uji-login.cmd untuk memberikan akun uji.');
-  }
-});
+type ResponsLogin = {
+  result: string;
+  message?: string;
+};
 
-async function cobaLogin(
-  page: Page,
-  passwordUji: string,
-  pesanDiharapkan: string
-) {
-  await page.goto('/home', { waitUntil: 'domcontentloaded' });
-  await page.locator(kolomUsername).fill(username);
-  await page.locator(kolomPassword).fill(passwordUji);
-
-  let pesanAktual = '';
-
-  page.once('dialog', async (dialog) => {
-    pesanAktual = dialog.message();
-    await dialog.accept();
-  });
-
-  await page.locator('ion-button')
-    .filter({ hasText: /^login$/i })
-    .click();
-
-  await expect.poll(() => pesanAktual, { timeout: 10_000 })
-    .toBe(pesanDiharapkan);
+function tombolLogin(page: Page) {
+  return page.locator('ion-button').filter({ hasText: /^\s*Login\s*$/i });
 }
 
-test('TC-LGN-01 - Password benar bisa login', async ({ page }) => {
-  await cobaLogin(page, password, 'success');
-  await expect(page.locator('ion-tab-button[tab="home"]')).toBeVisible();
+function tabHome(page: Page) {
+  return page.locator('ion-tab-bar.app-footer-tabs ion-tab-button')
+    .filter({ hasText: /^\s*Home\s*$/i });
+}
+
+async function cekFormLogin(page: Page) {
+  await expect(page.locator(kolomUsername)).toBeVisible();
+  await expect(page.locator(kolomPassword)).toBeVisible();
+  await expect(tabHome(page)).toHaveCount(0);
+}
+
+async function kirimLogin(page: Page, nama: string, kataSandi: string) {
+  await page.locator(kolomUsername).fill(nama);
+  await page.locator(kolomPassword).fill(kataSandi);
+
+  const [respons, pesan] = await Promise.all([
+    page.waitForResponse(
+      (r) => r.url() === urlLogin && r.request().method() === 'POST',
+      { timeout: 10_000 },
+    ),
+    page.waitForEvent('dialog', { timeout: 10_000 }).then(async (dialog) => {
+      const teks = dialog.message();
+      await dialog.accept();
+      return teks;
+    }),
+    tombolLogin(page).click(),
+  ]);
+
+  expect(respons.ok(), 'HTTP login.php harus berhasil untuk pemeriksaan respons JSON').toBe(true);
+  const data: ResponsLogin = await respons.json();
+  return { data, pesan };
+}
+
+async function cekLoginDitolak(page: Page, nama: string, kataSandi: string) {
+  const { data, pesan } = await kirimLogin(page, nama, kataSandi);
+  expect(data.result).toEqual(expect.any(String));
+  expect(data.result).not.toBe('success');
+  expect(data.message).toBeTruthy();
+  expect(pesan).toBe(data.message);
+  await cekFormLogin(page);
+  return pesan;
+}
+
+async function masukDenganAkunUji(page: Page) {
+  const { data, pesan } = await kirimLogin(page, username, password);
+  expect(data.result).toBe('success');
+  expect(pesan).toBe('success');
+  await expect(tabHome(page)).toBeVisible();
+  await expect(page.locator(kolomPassword)).toHaveCount(0);
+}
+
+test.beforeEach(async ({ page }) => {
+  if (!username || !password) {
+    throw new Error('Isi PASTA_TEST_USERNAME dan PASTA_TEST_PASSWORD di terminal.');
+  }
+  await page.goto('/home', { waitUntil: 'domcontentloaded' });
+  await cekFormLogin(page);
 });
 
-test('TC-LGN-02 - Password salah ditolak', async ({ page }) => {
-  await cobaLogin(page, password + '_salah', 'Username atau password salah');
-  await expect(page.locator(kolomPassword)).toBeVisible();
+test('TC-LGN-01 | Akun valid bisa masuk', async ({ page }) => {
+  await masukDenganAkunUji(page);
 });
 
-test('TC-LGN-03 - Password kosong ditolak', async ({ page }) => {
-  await cobaLogin(page, '', 'Username dan password harus diisi.');
-  await expect(page.locator(kolomPassword)).toBeVisible();
+test('TC-LGN-02 | Password salah ditolak', async ({ page }) => {
+  const pesan = await cekLoginDitolak(page, username, password + '_salah');
+  expect(pesan).toBe(pesanDitolak);
+});
+
+test('TC-LGN-03 | Password kosong ditolak', async ({ page }) => {
+  const pesan = await cekLoginDitolak(page, username, '');
+  expect(pesan).toBe(pesanDitolak);
+});
+
+test('TC-LGN-04 | Username kosong ditolak', async ({ page }) => {
+  await cekLoginDitolak(page, '', password);
+});
+
+test('TC-LGN-05 | Sesi bertahan saat reload dan berakhir saat logout', async ({ page }) => {
+  await masukDenganAkunUji(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(tabHome(page)).toBeVisible();
+
+  await page.locator('app-home ion-menu-button').click();
+  await page.locator('ion-menu ion-button').filter({ hasText: /^\s*Logout\s*$/i }).click();
+  await cekFormLogin(page);
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await cekFormLogin(page);
+});
+
+test('TC-LGN-06 | Username tak terdaftar ditolak', async ({ page }) => {
+  await cekLoginDitolak(page, namaTidakTerdaftar, password);
+});
+
+test('TC-LGN-07 | Kegagalan koneksi mempertahankan formulir login', async ({ page }) => {
+  await page.locator(kolomUsername).fill(username);
+  await page.locator(kolomPassword).fill(password);
+  await page.route(urlLogin, (route) => route.abort('failed'));
+
+  await Promise.all([
+    page.waitForEvent('requestfailed', {
+      predicate: (r) => r.url() === urlLogin && r.method() === 'POST',
+      timeout: 10_000,
+    }),
+    tombolLogin(page).click(),
+  ]);
+
+  await cekFormLogin(page);
 });
