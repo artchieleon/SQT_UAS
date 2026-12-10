@@ -60,8 +60,12 @@ async function cekLoginDitolak(page: Page, nama: string, kataSandi: string) {
   return pesan;
 }
 
-async function masukDenganAkunUji(page: Page) {
-  const { data, pesan } = await kirimLogin(page, username, password);
+async function masukDenganAkunUji(
+  page: Page,
+  nama = username,
+  kataSandi = password,
+) {
+  const { data, pesan } = await kirimLogin(page, nama, kataSandi);
   expect(data.result).toBe('success');
   expect(pesan).toBe('success');
   await expect(tabHome(page)).toBeVisible();
@@ -126,3 +130,40 @@ test('TC-LGN-07 | Kegagalan koneksi mempertahankan formulir login', async ({ pag
 
   await cekFormLogin(page);
 });
+
+test('TC-LGN-08 | Username tiga spasi ditolak', async ({ page }) => {
+  await cekLoginDitolak(page, '   ', password);
+});
+
+const kasusBvaLogin = [
+  { id: 'TC-BVA-06', kolom: 'username', panjang: 1, akun: 'USERNAME_1', diterima: true },
+  { id: 'TC-BVA-07', kolom: 'username', panjang: 30, akun: 'USERNAME_30', diterima: true },
+  { id: 'TC-BVA-08', kolom: 'username', panjang: 31, akun: 'USERNAME_30', diterima: false },
+  { id: 'TC-BVA-09', kolom: 'password', panjang: 1, akun: 'PASSWORD_1', diterima: true },
+  { id: 'TC-BVA-10', kolom: 'password', panjang: 255, akun: 'PASSWORD_255', diterima: true },
+  { id: 'TC-BVA-11', kolom: 'password', panjang: 256, akun: 'PASSWORD_255', diterima: false },
+] as const;
+
+for (const kasus of kasusBvaLogin) {
+  const prefix = `PASTA_BVA_${kasus.akun}`;
+  const nama = process.env[`${prefix}_USERNAME`] ?? '';
+  const kataSandi = process.env[`${prefix}_PASSWORD`] ?? '';
+
+  test(`${kasus.id} | ${kasus.kolom} ${kasus.panjang} karakter`, async ({ page }) => {
+    test.skip(!nama || !kataSandi, `Akun uji ${kasus.akun} belum diisi`);
+
+    const nilaiAkun = kasus.kolom === 'username' ? nama : kataSandi;
+    const panjangAkun = kasus.diterima ? kasus.panjang : kasus.panjang - 1;
+    expect(nilaiAkun.length, `Panjang ${kasus.kolom} akun ${kasus.akun}`).toBe(panjangAkun);
+
+    if (kasus.diterima) {
+      await masukDenganAkunUji(page, nama, kataSandi);
+      return;
+    }
+
+    const namaUji = kasus.kolom === 'username' ? nama + 'a' : nama;
+    const sandiUji = kasus.kolom === 'password' ? kataSandi + 'a' : kataSandi;
+    const pesan = await cekLoginDitolak(page, namaUji, sandiUji);
+    expect(pesan).toBe(pesanDitolak);
+  });
+}
