@@ -1,4 +1,3 @@
-
 @echo off
 setlocal
 cd /d "%~dp0"
@@ -8,8 +7,7 @@ set "PASTA_TEST_PASSWORD=ubaya"
 set "PASTA_URL=http://localhost:4200"
 
 if not exist "tests\pasta-login.spec.ts" (
-    echo File tests\pasta-login.spec.ts belum ditemukan. Periksa nama file.
-    pause
+    echo File tests\pasta-login.spec.ts belum ditemukan.
     exit /b 1
 )
 
@@ -24,14 +22,9 @@ for /l %%i in (1,1,60) do (
 )
 
 echo Pasta Aldo belum siap. Lihat jendela Server Pasta Aldo.
-pause
 exit /b 1
 
 :server_siap
-echo Pasta Aldo siap. Menjalankan tiga skenario login...
-call npx playwright test "pasta-login.spec.ts" --project=chromium --headed --workers=1
-set "HASIL_TEST=%errorlevel%"
-
-start "" "%PASTA_URL%/home"
-pause
-exit /b %HASIL_TEST%
+echo Pasta Aldo siap. Menjalankan pengujian Authentication...
+call npx.cmd playwright test "pasta-login.spec.ts" --project=chromium --headed --workers=1
+exit /b %errorlevel%

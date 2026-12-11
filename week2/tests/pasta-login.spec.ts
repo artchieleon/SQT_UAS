@@ -74,8 +74,9 @@ async function masukDenganAkunUji(
 
 test.beforeEach(async ({ page }) => {
   if (!username || !password) {
-    throw new Error('Isi PASTA_TEST_USERNAME dan PASTA_TEST_PASSWORD di terminal.');
+    throw new Error('Jalankan tes melalui uji-login.cmd untuk memakai akun demo.');
   }
+
   await page.goto('/home', { waitUntil: 'domcontentloaded' });
   await cekFormLogin(page);
 });
@@ -104,7 +105,9 @@ test('TC-LGN-05 | Sesi bertahan saat reload dan berakhir saat logout', async ({ 
   await expect(tabHome(page)).toBeVisible();
 
   await page.locator('app-home ion-menu-button').click();
-  await page.locator('ion-menu ion-button').filter({ hasText: /^\s*Logout\s*$/i }).click();
+  await page.locator('ion-menu ion-button')
+    .filter({ hasText: /^\s*Logout\s*$/i })
+    .click();
   await cekFormLogin(page);
 
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -144,26 +147,46 @@ const kasusBvaLogin = [
   { id: 'TC-BVA-11', kolom: 'password', panjang: 256, akun: 'PASSWORD_255', diterima: false },
 ] as const;
 
+const akunBva = {
+  USERNAME_1: { nama: 'a', sandi: 'uji-user-1' },
+  USERNAME_30: { nama: 'a'.repeat(30), sandi: 'uji-user-30' },
+  PASSWORD_1: { nama: 'bva_sandi_pendek', sandi: 'p' },
+  PASSWORD_255: { nama: 'bva_sandi_panjang', sandi: 'p'.repeat(255) },
+};
+
 for (const kasus of kasusBvaLogin) {
-  const prefix = `PASTA_BVA_${kasus.akun}`;
-  const nama = process.env[`${prefix}_USERNAME`] ?? '';
-  const kataSandi = process.env[`${prefix}_PASSWORD`] ?? '';
+  test(`${kasus.id} | ${kasus.kolom} ${kasus.panjang} karakter (simulasi API)`, async ({ page }) => {
+    const { nama, sandi } = akunBva[kasus.akun];
+    const namaUji = !kasus.diterima && kasus.kolom === 'username' ? nama + 'a' : nama;
+    const sandiUji = !kasus.diterima && kasus.kolom === 'password' ? sandi + 'a' : sandi;
+    expect(kasus.kolom === 'username' ? namaUji : sandiUji).toHaveLength(kasus.panjang);
 
-  test(`${kasus.id} | ${kasus.kolom} ${kasus.panjang} karakter`, async ({ page }) => {
-    test.skip(!nama || !kataSandi, `Akun uji ${kasus.akun} belum diisi`);
+    let formTerkirim = new URLSearchParams();
 
-    const nilaiAkun = kasus.kolom === 'username' ? nama : kataSandi;
-    const panjangAkun = kasus.diterima ? kasus.panjang : kasus.panjang - 1;
-    expect(nilaiAkun.length, `Panjang ${kasus.kolom} akun ${kasus.akun}`).toBe(panjangAkun);
+    await page.route(urlLogin, async (route) => {
+      formTerkirim = new URLSearchParams(route.request().postData() ?? '');
+
+      const cocok = Object.values(akunBva).some(
+        (akun) => akun.nama === formTerkirim.get('username')
+          && akun.sandi === formTerkirim.get('password'),
+      );
+
+      await route.fulfill({
+        headers: { 'access-control-allow-origin': '*' },
+        json: cocok
+          ? { result: 'success', fullname: 'Akun Uji BVA' }
+          : { result: 'error', message: pesanDitolak },
+      });
+    });
 
     if (kasus.diterima) {
-      await masukDenganAkunUji(page, nama, kataSandi);
-      return;
+      await masukDenganAkunUji(page, namaUji, sandiUji);
+    } else {
+      const pesan = await cekLoginDitolak(page, namaUji, sandiUji);
+      expect(pesan).toBe(pesanDitolak);
     }
 
-    const namaUji = kasus.kolom === 'username' ? nama + 'a' : nama;
-    const sandiUji = kasus.kolom === 'password' ? kataSandi + 'a' : kataSandi;
-    const pesan = await cekLoginDitolak(page, namaUji, sandiUji);
-    expect(pesan).toBe(pesanDitolak);
+    expect(formTerkirim.get('username')).toBe(namaUji);
+    expect(formTerkirim.get('password')).toBe(sandiUji);
   });
 }
