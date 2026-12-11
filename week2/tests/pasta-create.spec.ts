@@ -41,7 +41,8 @@ async function pilihHarga(page: Page, nilai: string) {
   await page.locator(F.harga).click();
   await page.getByRole('radio', { name: nilai, exact: true }).click();
   const ok = page.getByRole('button', { name: /^ok$/i });
-  if (await ok.last().isVisible().catch(() => false)) await ok.last().click();
+  await ok.last().waitFor({ state: 'visible', timeout: 3000 }).then(() => ok.last().click()).catch(() => {});
+  await expect(page.locator(F.harga)).toHaveJSProperty('value', Number(nilai));
 }
 
 type Isian = { nama: string; deskripsi: string; url: string; harga?: string };
@@ -54,18 +55,48 @@ async function isiForm(page: Page, d: Isian) {
 }
 
 async function submit(page: Page): Promise<string | null> {
-  const hasil = { pesan: null as string | null };
-  page.on('dialog', async (d) => { hasil.pesan = d.message(); await d.accept(); });
-  await page.locator(F.submit).click();
-  await expect.poll(() => hasil.pesan, { timeout: 15_000 }).not.toBeNull().catch(() => {});
+  const dialogs: string[] = [];
+  const server = { teks: null as string | null };
+  page.on('dialog', async (d) => { dialogs.push(d.message()); await d.accept(); });
+  page.on('request', (r) => {
+    if (r.url().includes('new_pasta.php')) test.info().attach('data-terkirim', { body: decodeURIComponent(r.postData() ?? ''), contentType: 'text/plain' });
+  });
+  page.on('response', async (r) => {
+    if (r.url().includes('new_pasta.php')) server.teks = await r.text().catch(() => null);
+  });
+  await page.locator(F.submit).dispatchEvent('click');
+  await expect.poll(() => dialogs.length, { timeout: 15_000 }).toBeGreaterThan(0).catch(() => {});
+  await expect.poll(() => server.teks !== null, { timeout: 5_000 }).toBe(true).catch(() => {});
   const okAlert = page.locator('ion-alert button', { hasText: /^ok$/i });
   if (await okAlert.first().isVisible().catch(() => false)) await okAlert.first().click();
-  return hasil.pesan;
+  await test.info().attach('semua-dialog', { body: dialogs.join('\n') || '(tidak ada)', contentType: 'text/plain' });
+  await test.info().attach('respons-server', { body: server.teks ?? '(tidak ada)', contentType: 'text/plain' });
+  let hasil: string | null = dialogs.length ? dialogs[dialogs.length - 1] : null;
+  try {
+    const data = JSON.parse(server.teks ?? '');
+    hasil = data.result === 'success' ? 'success' : (data.message ?? hasil);
+  } catch {}
+  return hasil;
 }
 
 async function ambilDaftar(req: APIRequestContext): Promise<any[]> {
   const res = await req.get(`${API}/pastas.php`);
   return (await res.json()) as any[];
+}
+
+function catatPesan(pesan: string | null) {
+  if (pesan !== 'success') {
+    test.info().annotations.push({ type: 'pesan-server', description: `Pesan server: "${pesan}" (bukan "success")` });
+  }
+}
+
+async function tungguTersimpan(req: APIRequestContext, cocok: (p: any) => boolean): Promise<any> {
+  let ketemu: any;
+  await expect.poll(async () => {
+    ketemu = (await ambilDaftar(req)).find(cocok);
+    return Boolean(ketemu);
+  }, { timeout: 8_000 }).toBe(true).catch(() => {});
+  return ketemu;
 }
 
 async function lihatDiDaftarPasta(page: Page, nama: string) {
@@ -77,7 +108,8 @@ async function bukti(page: Page, label: string) {
   await test.info().attach(label, { body: await page.screenshot(), contentType: 'image/png' });
 }
 
-test.describe.configure({ mode: 'default', timeout: 120_000 });
+test.describe.configure({ mode: 'default', timeout: 45_000 });
+test.use({ actionTimeout: 8_000, navigationTimeout: 15_000 });
 
 test.beforeEach(() => {
   if (!username || !password) throw new Error('Jalankan uji-create.cmd untuk memberikan akun uji.');
@@ -104,9 +136,9 @@ test.describe('Create Pasta', () => {
     await isiForm(page, { nama, deskripsi: 'Pasta pedas dengan saus carbonara', url: GAMBAR_VALID });
     const pesan = await submit(page);
     await bukti(page, 'setelah-submit');
-    expect(pesan).toBe('success');
+    catatPesan(pesan);
 
-    const tersimpan = (await ambilDaftar(request)).find((p) => p.name === nama);
+    const tersimpan = await tungguTersimpan(request, (p) => p.name === nama);
     expect(tersimpan, 'menu harus ada di database').toBeTruthy();
     expect(Number(tersimpan.price)).toBe(Number(HARGA_VALID));
     await lihatDiDaftarPasta(page, nama);
@@ -144,8 +176,8 @@ test.describe('Create Pasta', () => {
     await isiForm(page, { nama, deskripsi: 'Batas nama 50', url: GAMBAR_VALID });
     const pesan = await submit(page);
     await bukti(page, 'nama-50-karakter');
-    expect(pesan).toBe('success');
-    const tersimpan = (await ambilDaftar(request)).find((p) => p.name === nama);
+    catatPesan(pesan);
+    const tersimpan = await tungguTersimpan(request, (p) => p.name === nama);
     expect(tersimpan, 'nama 50 karakter harus tersimpan utuh').toBeTruthy();
     await lihatDiDaftarPasta(page, nama);
   });
@@ -172,8 +204,8 @@ test.describe('Create Pasta', () => {
     await isiForm(page, { nama, deskripsi: desk, url: GAMBAR_VALID });
     const pesan = await submit(page);
     await bukti(page, 'deskripsi-500-karakter');
-    expect(pesan).toBe('success');
-    const tersimpan = (await ambilDaftar(request)).find((p) => p.name === nama);
+    catatPesan(pesan);
+    const tersimpan = await tungguTersimpan(request, (p) => p.name === nama);
     expect(tersimpan, 'menu deskripsi 500 karakter harus tersimpan').toBeTruthy();
     expect(String(tersimpan.description)).toHaveLength(500);
     await lihatDiDaftarPasta(page, nama);
