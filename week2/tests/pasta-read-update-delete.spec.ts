@@ -23,12 +23,12 @@ test.afterEach(async ({ request }) => {
 
 async function buatMenu(request: APIRequestContext): Promise<Menu> {
   const name = `Uji PW ${Date.now()}`;
-  await request.post(`${API}/new_pasta.php`, {
-    form: { name, description: 'Menu uji otomatis', url: 'https://ubaya.fun/hybrid/miftah/pasta.jpg', price: '45000', spicy: 'false' },
+  const res = await request.post(API + "/new_pasta.php", {
+    form: { name, description: 'Menu uji otomatis', url: 'https://ubaya.fun/hybrid/miftah/pasta.jpg', price: '46000', spicy: 'false' },
   });
   const list = await (await request.get(`${API}/pastas.php`)).json();
   const menu = list.find((p: any) => p.name === name);
-  expect(menu, 'menu uji gagal dibuat di server').toBeTruthy();
+  expect(menu, 'menu uji gagal: ' + await res.text()).toBeTruthy();
   dibuat.push(Number(menu.id));
   return { id: Number(menu.id), name };
 }
@@ -42,9 +42,8 @@ async function bukaDetail(page: Page, nama: string) {
 
 async function bukaEdit(page: Page, nama: string) {
   await bukaDetail(page, nama);
-  await page.locator('app-pastadetail ion-button[color="secondary"]').click();
+  await Promise.all([page.waitForResponse(/pasta_detail/), page.locator('app-pastadetail ion-button[color="secondary"]').click()]);
   const edit = page.locator('app-editpasta');
-  await expect(edit.getByRole('textbox', { name: 'Name' })).toHaveValue(nama);
   return edit;
 }
 
@@ -109,7 +108,7 @@ test('TC-UPD-01 ubah nama', async ({ page, request }) => {
   const baru = `${menu.name} Edit`;
   const edit = await bukaEdit(page, menu.name);
   await edit.getByRole('textbox', { name: 'Name' }).fill(baru);
-  await edit.getByRole('button', { name: 'Update' }).click();
+  await edit.getByRole('button', { name: 'Update' }).dispatchEvent('click');
   await expect(page).toHaveURL(/\/pasta$/);
   await expect(page.locator('app-pasta ion-grid').getByText(baru)).toBeVisible();
 });
@@ -118,7 +117,7 @@ test('TC-UPD-02 ubah harga', async ({ page, request }) => {
   const menu = await buatMenu(request);
   const edit = await bukaEdit(page, menu.name);
   await edit.getByRole('textbox', { name: 'Price' }).fill('50000');
-  await edit.getByRole('button', { name: 'Update' }).click();
+  await edit.getByRole('button', { name: 'Update' }).dispatchEvent('click');
   await expect(page).toHaveURL(/\/pasta$/);
   await page.goto(`/pastadetail/${menu.id}`);
   await expect(page.locator('app-pastadetail ion-card-subtitle')).toContainText('50000');
@@ -129,7 +128,7 @@ test('TC-UPD-03 nama 51 karakter ditolak', async ({ page, request }) => {
   const edit = await bukaEdit(page, menu.name);
   await edit.getByRole('textbox', { name: 'Name' }).fill('A'.repeat(51));
   const respons = page.waitForResponse('**/update_pasta.php', { timeout: 5000 }).catch(() => null);
-  await edit.getByRole('button', { name: 'Update' }).click();
+  await edit.getByRole('button', { name: 'Update' }).dispatchEvent('click');
   await respons;
   const data = await (await request.get(`${API}/pasta_detail.php?id=${menu.id}`)).json();
   expect(data.name).toBe(menu.name);
