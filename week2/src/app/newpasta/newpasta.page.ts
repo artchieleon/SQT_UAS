@@ -44,21 +44,33 @@ export class NewpastaPage implements OnInit {
 
   submitpasta() {
     if (this.imageType == 'Camera') {
-      this.new_url = "https://ubaya.fun/hybrid/160424107/images/" + this.new_name + ".png"
-      this.food.uploadImage(this.new_name, this.base64).subscribe(
-        (response: any) => {
+      if (!this.base64) {
+        alert("Please capture an image first");
+        return;
+      }
+      this.new_url = "https://ubaya.fun/hybrid/160424107/images/" + this.new_name + ".png";
+      this.food.uploadImage(this.new_name, this.base64).subscribe({
+        next: (response: any) => {
           if (response.result === 'success') {
             alert("photo uploaded");
           }
+        },
+        error: () => {
+          alert("Failed to upload photo");
         }
-      )
+      });
     }
-    this.food.addPasta(this.new_name, this.new_url, this.new_desc, this.new_price, this.new_spicy).subscribe((response: any) => {
-      if (response.result === 'success') {
-        alert("success")
-      }
-      else {
-        alert(response.message)
+    this.food.addPasta(this.new_name, this.new_url, this.new_desc, this.new_price, this.new_spicy).subscribe({
+      next: (response: any) => {
+        if (response.result === 'success') {
+          alert("success");
+        }
+        else {
+          alert(response.message);
+        }
+      },
+      error: () => {
+        alert("Failed to save pasta");
       }
     });
   }
