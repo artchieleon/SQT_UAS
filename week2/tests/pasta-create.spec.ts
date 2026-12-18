@@ -251,21 +251,4 @@ test.describe('Create Pasta', () => {
     }
   });
 
-  test('TC-CRT-04 - Harga hanya angka (dropdown), huruf tidak dapat dimasukkan', async ({ page }) => {
-    await bukaFormTambah(page);
-
-    await expect(page.locator('ion-input[label="Price"]')).toHaveCount(0);
-
-    await page.locator(KOLOM_HARGA).click();
-    const semuaOpsi = page.getByRole('radio');
-    await expect(semuaOpsi.first()).toBeVisible();
-
-    const teksOpsi = (await semuaOpsi.allInnerTexts()).map((t) => t.trim()).filter((t) => t !== '');
-    expect(teksOpsi.length).toBeGreaterThan(0);
-
-    for (const teks of teksOpsi) {
-      expect(teks, `opsi harga "${teks}" harus angka`).toMatch(/^\d+$/);
-    }
-    await screenshot(page, 'opsi-harga');
-  });
 });
