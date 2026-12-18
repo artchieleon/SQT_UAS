@@ -8,7 +8,7 @@ let dibuat: number[] = [];
 test.use({ video: 'on', screenshot: 'on', trace: 'on' });
 
 test.beforeEach(async ({ page }) => {
-  // Lewati form login (login diuji terpisah)
+  
   await page.addInitScript(() => {
     localStorage.setItem('app_username', 'user1');
     localStorage.setItem('app_fullname', 'User Uji');
@@ -48,7 +48,7 @@ async function bukaEdit(page: Page, nama: string) {
   return edit;
 }
 
-// ===== READ =====
+// READ
 test('TC-RD-01 daftar menu tampil', async ({ page }) => {
   await page.goto('/pasta');
   for (const nama of MENU_ASLI) {
@@ -103,7 +103,7 @@ test('TC-RD-07 tambah langkah instruksi', async ({ page, request }) => {
   await expect(detail.locator('ol li').last()).toContainText('Taburkan keju');
 });
 
-// ===== UPDATE =====
+// UPDATE
 test('TC-UPD-01 ubah nama', async ({ page, request }) => {
   const menu = await buatMenu(request);
   const baru = `${menu.name} Edit`;
@@ -135,7 +135,7 @@ test('TC-UPD-03 nama 51 karakter ditolak', async ({ page, request }) => {
   expect(data.name).toBe(menu.name);
 });
 
-// ===== DELETE =====
+// DELETE
 test('TC-DEL-01 hapus menu', async ({ page, request }) => {
   const menu = await buatMenu(request);
   await bukaDetail(page, menu.name);
